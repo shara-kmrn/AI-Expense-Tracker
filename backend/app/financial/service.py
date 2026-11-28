@@ -84,6 +84,8 @@ def balance_after(wallet, delta, *, insufficient="Insufficient wallet balance"):
         balance = wallet.current_balance + delta
     if balance < 0:
         raise AuthError(409, insufficient)
+    if balance < wallet.reserved_balance:
+        raise AuthError(409, "Insufficient available wallet balance")
     if balance > MAX_BALANCE:
         raise AuthError(409, "Wallet balance would exceed its maximum")
     if not wallet.is_active and balance != 0:
@@ -127,6 +129,14 @@ def create(db, owner, key, data, operation):
     previous = claim_replay(db, operation.replay, identity, data.model_dump(mode="json"))
     if previous is not None:
         return operation.response.model_validate(previous)
+    result = post_record(db, owner, data, operation)
+    persist_replay(db, operation.replay, identity, result)
+    db.commit()
+    return result
+
+
+def post_record(db, owner, data, operation):
+    """Post inside a caller-owned transaction after taking the owner lock."""
     amount = Decimal(data.amount)
     wallet = lock_wallets(db, owner, {data.wallet_id})[data.wallet_id]
     category = lock_category(db, owner, data.category_id, operation, require_active=True)
@@ -135,10 +145,7 @@ def create(db, owner, key, data, operation):
     record = operation.record(**data.model_dump(exclude={"amount"}), id=uuid4(), user_id=owner, amount=amount)
     db.add(record)
     db.flush()
-    result = operation.view(record, wallet, category)
-    persist_replay(db, operation.replay, identity, result)
-    db.commit()
-    return result
+    return operation.view(record, wallet, category)
 
 
 def edit(db, owner, record_id, data, operation):

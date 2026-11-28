@@ -159,6 +159,72 @@ The integration suites require `TEST_DATABASE_URL` and revision `0008` on the is
 
 Connection failures report a sanitized PostgreSQL diagnostic. The application engine suppresses informational SQL and pool logging and hides bound parameters. The pytest configuration keeps tracebacks while suppressing frame locals, which can contain driver configuration. For a connection failure, verify the isolated database identity, listener, and role with an interactive `psql` session.
 
+## Advanced financial management
+
+All routes in this section are under `/api/v1`, validate the active bearer
+session, derive the owner from it, and return `Cache-Control: no-store`.
+Amounts are exact LKR decimal strings. Lists provide bounded pagination
+and deterministic ordering. PATCH bodies carry `expected_version`.
+Lifecycle requests use `If-Match` where a separate action is provided.
+
+| Module | Read routes | Write routes |
+| --- | --- | --- |
+| Budgets | `GET /budgets`, `/budgets/summary`, `/budgets/{id}` | `POST /budgets`, `PATCH /budgets/{id}`, `DELETE /budgets/{id}` |
+| Savings | `GET /savings-goals`, `/savings-goals/summary`, `/savings-goals/{id}`, `/savings-goals/{id}/history` | `POST /savings-goals`, `PATCH /savings-goals/{id}`, `POST /savings-goals/{id}/archive`, `/contributions`, `/withdrawals` |
+| Recurring | `GET /recurring-transactions`, `/due`, `/{id}`, `/{id}/occurrences` | `POST /recurring-transactions`, `PATCH /recurring-transactions/{id}`, `POST /recurring-transactions/{id}/pause`, `/resume`, `/cancel`, `/execute` |
+| Bills | `GET /bills`, `/bills/summary`, `/bills/{id}`, `/bills/{id}/payments` | `POST /bills`, `PATCH /bills/{id}`, `POST /bills/{id}/cancel`, `/pay` |
+
+**Budgets.** One effective overall limit and one effective limit per category
+can coexist for a Colombo calendar month. Archived rows remain available via
+`archived=true`. A new row may reuse an archived scope. Scope, category and
+month are immutable. Spending sums active expense records within the half-open
+month, with zero-clamped remaining and overspent amounts. Status uses exact
+threshold comparisons. The display percentage truncates to two decimals.
+Budgets never block expenses or move money.
+
+**Savings.** Contributions increase the reserved portion of a wallet without
+changing its current balance. Available balance is current balance minus
+reserved savings. Releases reverse a reservation within the same goal-wallet
+position. Goals complete at the target and reopen after a release. Release all
+allocated funds before archival. Each movement is immutable. Contribution
+and release keys have distinct idempotency namespaces.
+
+**Recurring.** DAILY and WEEKLY advance by one or seven calendar days. MONTHLY
+and YEARLY keep the original day, clamping each occurrence to the destination
+month. Leap-day schedules use February 28 in non-leap years and return to
+February 29 in leap years. The end date is inclusive. Type, frequency and date
+anchor are fixed once created. Editing other fields applies to future
+executions. Pause preserves the next outstanding date, and resume does not
+skip overdue occurrences. One explicit confirmation processes the oldest due
+date. A rejected execution leaves that date pending. A deleted or edited
+generated record does not requeue its occurrence. An unattended scheduler
+would require deployment and a deliberately authorized execution mechanism.
+
+**Bills.** Status is derived from the unpaid bill and the current Colombo date.
+Only successful full payment creates an expense. The application records money
+the user already paid. Bill and linked expense are immutable after payment.
+Unpaid bills can be cancelled. Payment corrections are outside this policy.
+Recurring expense schedules and bills are independent, and execution never
+generates a second obligation.
+
+Savings movements, due execution and payments require UUIDv4
+`Idempotency-Key` headers. Reuse the same key and exact original payload after
+an uncertain response. Changed payloads conflict. Operations lock the owner,
+claim an operation key where required, lock the goal, bill or schedule, then
+lock wallets in UUID order and validate categories. The shared posting service
+checks available wallet funds and writes the authoritative financial record
+inside the caller's transaction. Link, balance, replay and lifecycle updates
+commit together.
+
+Revisions `0009`–`0012` introduce budgets, reservations, recurring and bills
+in that order. A populated planning revision refuses downgrade. Run
+`python -m pytest -q --tb=no -p no:cacheprovider` against the isolated test
+database before a development forward upgrade. Wallet reconciliation continues
+to use actual recorded financial movements. Reservation reconciliation
+independently compares contributions minus releases with wallet reservations
+and goal limits. Separate consistency queries check generated record links and
+bill payments.
+
 ## Financial dashboard
 
 The dashboard reads the existing wallets, incomes, expenses, categories and

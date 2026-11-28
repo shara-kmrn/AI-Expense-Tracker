@@ -2,11 +2,13 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, Query, Response
+from sqlalchemy import select
 
 from app.api.v1.auth import PrivateRoute
 from app.auth.dependencies import Database, get_current_user
 from app.auth.errors import AuthError
 from app.auth.schemas import UserResponse
+from app.bills.models import Payment
 from app.expenses import repository, service
 from app.expenses.models import Expense
 from app.incomes.schemas import CalendarDate
@@ -45,10 +47,14 @@ def summary(owner: Owner, db: Database, period: Period,
 
 @router.get("/{expense_id}", responses=MISSING)
 def retrieve(expense_id: UUID, owner: Owner, db: Database) -> ExpenseResponse:
-    row = db.execute(repository.visible(owner.id).where(Expense.id == expense_id)).one_or_none()
+    protected = select(Payment.id).where(
+        Payment.user_id == owner.id, Payment.expense_id == Expense.id,
+    ).exists()
+    row = db.execute(repository.visible(owner.id).add_columns(protected)
+                     .where(Expense.id == expense_id)).one_or_none()
     if row is None:
         raise AuthError(404, "Expense not found")
-    return repository.view(*row)
+    return repository.view(*row[:3]).model_copy(update={"bill_payment_protected": row[3]})
 
 
 @router.post("", status_code=201, responses={**MISSING, **CONFLICT})

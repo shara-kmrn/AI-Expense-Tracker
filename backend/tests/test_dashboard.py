@@ -200,6 +200,11 @@ def test_dashboard_access_log_strips_query_and_preserves_request_path():
     assert dashboard_access_filter.filter(record)
     assert "/api/v1/dashboard/transactions HTTP/1.1" in record.getMessage()
     assert "synthetic" not in record.getMessage()
+    bills = LogRecord("uvicorn.access", 20, "", 0, '%s - "%s %s HTTP/%s" %d',
+                      ("localhost", "GET", "/api/v1/bills?q=synthetic", "1.1", 200), None)
+    assert dashboard_access_filter.filter(bills)
+    assert "/api/v1/bills HTTP/1.1" in bills.getMessage()
+    assert "synthetic" not in bills.getMessage()
 
 
 def test_bearer_headers_retain_transport_value_and_redact_diagnostics():

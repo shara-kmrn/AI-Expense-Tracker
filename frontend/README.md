@@ -153,6 +153,34 @@ amounts at increased text scaling, Activity pagination and existing detail
 navigation. Live Chrome-to-API, comprehensive manual Chrome and physical
 Android testing remain deferred to Phase 08.
 
+## Advanced financial management
+
+Home’s Financial Management section opens Budgets, Savings Goals, Recurring
+Transactions, and Bills. Existing bottom navigation and detail routes remain
+available. Home and wallet views distinguish total balance from money available
+after savings reservations.
+
+- Budgets show selected-month limits, actual expense spending, remaining funds,
+  and overspending. Switch month or open history to review archived limits.
+- Savings Goals show target progress and movement history. Choose an active
+  wallet to reserve funds or release a prior allocation. Clearing a goal's
+  reservations permits archival.
+- Recurring Transactions show planned and due entries. Processing one
+  occurrence requires confirmation. Recorded entries link to Income or Expense
+  details.
+- Bills show due-date status, outstanding amounts and payment history. Choose a
+  payment wallet and confirm an already-made full payment. The posted expense
+  opens in the existing details screen.
+
+Amounts use BigInt minor units. Lists refresh when returning from edits and
+financial screens. The app sends a financial mutation once and keeps the
+original key and payload in authenticated session memory for an explicit retry
+after an uncertain result. Sign-out and account changes clear pending requests.
+
+Use Flutter's analyzer and mocked-HTTP tests to verify navigation, formatting,
+account isolation and mutation replay behavior. Comprehensive manual Chrome
+and physical Android testing remain deferred to Phase 08.
+
 ## Verification
 
 ```powershell

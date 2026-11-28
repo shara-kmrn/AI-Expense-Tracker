@@ -5,6 +5,14 @@ import 'package:go_router/go_router.dart';
 import '../core/widgets/app_widgets.dart';
 import '../features/auth/presentation/auth_controller.dart';
 import '../features/auth/presentation/auth_forms.dart';
+import '../features/budgets/data/budget_repository.dart';
+import '../features/budgets/presentation/budgets_page.dart';
+import '../features/bills/data/bill_repository.dart';
+import '../features/bills/presentation/bills_page.dart';
+import '../features/recurring/data/recurring_repository.dart';
+import '../features/recurring/presentation/recurring_page.dart';
+import '../features/savings/data/savings_repository.dart';
+import '../features/savings/presentation/savings_pages.dart';
 import '../features/categories/data/category_repository.dart';
 import '../features/categories/presentation/categories_page.dart';
 import '../features/categories/presentation/category_form.dart';
@@ -43,6 +51,9 @@ class _ExpenseTrackerAppState extends State<ExpenseTrackerApp> {
   late final IncomeRepository _incomes;
   late final IncomeRepository _expenses;
   late final TransferRepository _transfers;
+  late final SavingsRepository _savings;
+  late final RecurringRepository _recurring;
+  late final BillRepository _bills;
   String? _incomeOwner;
 
   void _clearIncomeOnAccountChange() {
@@ -51,6 +62,9 @@ class _ExpenseTrackerAppState extends State<ExpenseTrackerApp> {
       _incomes.pending = null;
       _expenses.pending = null;
       _transfers.clearPending();
+      _savings.pending = null;
+      _recurring.pending = null;
+      _bills.pending = null;
     }
     _incomeOwner = owner;
   }
@@ -60,6 +74,10 @@ class _ExpenseTrackerAppState extends State<ExpenseTrackerApp> {
     super.initState();
     final auth = widget.auth;
     final categories = CategoryRepository(auth.repository.client);
+    final budgets = BudgetRepository(auth.repository.client);
+    final savings = _savings = SavingsRepository(auth.repository.client);
+    final recurring = _recurring = RecurringRepository(auth.repository.client);
+    final bills = _bills = BillRepository(auth.repository.client);
     final dashboard = DashboardRepository(auth.repository.client);
     final wallets = WalletRepository(auth.repository.client);
     final transfers = _transfers = TransferRepository(
@@ -170,9 +188,92 @@ class _ExpenseTrackerAppState extends State<ExpenseTrackerApp> {
               ),
             ),
             GoRoute(
+              path: 'budgets',
+              builder: (_, _) => BudgetsPage(
+                auth,
+                budgets,
+                categories,
+                key: ValueKey(auth.user?.id),
+              ),
+            ),
+            GoRoute(
               path: 'profile',
               builder: (_, _) => ProfilePage(auth),
               routes: [form('edit', FormAction.edit)],
+            ),
+            GoRoute(
+              path: 'savings',
+              builder: (_, _) => SavingsPage(
+                auth,
+                savings,
+                transfers,
+                key: ValueKey(auth.user?.id),
+              ),
+              routes: [
+                GoRoute(
+                  path: ':id',
+                  builder: (_, state) {
+                    final id = state.pathParameters['id']!;
+                    return SavingsPage(
+                      auth,
+                      savings,
+                      transfers,
+                      id: id,
+                      key: ValueKey((auth.user?.id, id)),
+                    );
+                  },
+                ),
+              ],
+            ),
+            GoRoute(
+              path: 'recurring',
+              builder: (_, _) => RecurringPage(
+                auth,
+                recurring,
+                incomeChoices,
+                expenseChoices,
+                key: ValueKey(auth.user?.id),
+              ),
+              routes: [
+                GoRoute(
+                  path: ':id',
+                  builder: (_, state) {
+                    final id = state.pathParameters['id']!;
+                    return RecurringPage(
+                      auth,
+                      recurring,
+                      incomeChoices,
+                      expenseChoices,
+                      id: id,
+                      key: ValueKey((auth.user?.id, id)),
+                    );
+                  },
+                ),
+              ],
+            ),
+            GoRoute(
+              path: 'bills',
+              builder: (_, _) => BillsPage(
+                auth,
+                bills,
+                expenseChoices,
+                key: ValueKey(auth.user?.id),
+              ),
+              routes: [
+                GoRoute(
+                  path: ':id',
+                  builder: (_, state) {
+                    final id = state.pathParameters['id']!;
+                    return BillsPage(
+                      auth,
+                      bills,
+                      expenseChoices,
+                      id: id,
+                      key: ValueKey((auth.user?.id, id)),
+                    );
+                  },
+                ),
+              ],
             ),
             GoRoute(
               path: 'settings',

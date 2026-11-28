@@ -46,7 +46,38 @@ enum Endpoint {
   dashboardOverview('GET', 'dashboard/overview', 200),
   dashboardCashFlow('GET', 'dashboard/cash-flow', 200),
   dashboardBreakdown('GET', 'dashboard/expense-breakdown', 200),
-  dashboardTransactions('GET', 'dashboard/transactions', 200);
+  dashboardTransactions('GET', 'dashboard/transactions', 200),
+  budgets('GET', 'budgets', 200),
+  createBudget('POST', 'budgets', 201),
+  updateBudget('PATCH', 'budgets/{id}', 200),
+  archiveBudget('DELETE', 'budgets/{id}', 204),
+  savingsGoals('GET', 'savings-goals', 200),
+  savingsSummary('GET', 'savings-goals/summary', 200),
+  savingsGoal('GET', 'savings-goals/{id}', 200),
+  savingsHistory('GET', 'savings-goals/{id}/history', 200),
+  createSavingsGoal('POST', 'savings-goals', 201),
+  updateSavingsGoal('PATCH', 'savings-goals/{id}', 200),
+  archiveSavingsGoal('POST', 'savings-goals/{id}/archive', 200),
+  contributeSavings('POST', 'savings-goals/{id}/contributions', 201),
+  releaseSavings('POST', 'savings-goals/{id}/withdrawals', 201),
+  recurringList('GET', 'recurring-transactions', 200),
+  recurringDue('GET', 'recurring-transactions/due', 200),
+  recurringGet('GET', 'recurring-transactions/{id}', 200),
+  recurringCreate('POST', 'recurring-transactions', 201),
+  recurringUpdate('PATCH', 'recurring-transactions/{id}', 200),
+  recurringHistory('GET', 'recurring-transactions/{id}/occurrences', 200),
+  recurringExecute('POST', 'recurring-transactions/{id}/execute', 201),
+  recurringPause('POST', 'recurring-transactions/{id}/pause', 200),
+  recurringResume('POST', 'recurring-transactions/{id}/resume', 200),
+  recurringCancel('POST', 'recurring-transactions/{id}/cancel', 200),
+  billList('GET', 'bills', 200),
+  billSummary('GET', 'bills/summary', 200),
+  billGet('GET', 'bills/{id}', 200),
+  billCreate('POST', 'bills', 201),
+  billUpdate('PATCH', 'bills/{id}', 200),
+  billCancel('POST', 'bills/{id}/cancel', 200),
+  billPay('POST', 'bills/{id}/pay', 201),
+  billHistory('GET', 'bills/{id}/payments', 200);
 
   const Endpoint(this.method, this.path, this.status);
   final String method;
@@ -100,6 +131,10 @@ class ApiClient {
     String? walletId,
     String? incomeId,
     String? transferId,
+    String? budgetId,
+    String? savingsId,
+    String? recurringId,
+    String? billId,
     String? idempotencyKey,
     int? expectedVersion,
     Map<String, String>? query,
@@ -109,7 +144,19 @@ class ApiClient {
     final isIncome = endpoint.path.startsWith('incomes/');
     final isExpense = endpoint.path.startsWith('expenses/');
     final isTransfer = endpoint.path.startsWith('transfers/');
-    final id = isTransfer
+    final isBudget = endpoint.path.startsWith('budgets/');
+    final isSavings = endpoint.path.startsWith('savings-goals/');
+    final isRecurring = endpoint.path.startsWith('recurring-transactions/');
+    final isBill = endpoint.path.startsWith('bills/');
+    final id = isBill
+        ? billId
+        : isRecurring
+        ? recurringId
+        : isSavings
+        ? savingsId
+        : isBudget
+        ? budgetId
+        : isTransfer
         ? transferId
         : isIncome || isExpense
         ? incomeId
@@ -118,7 +165,15 @@ class ApiClient {
         : categoryId;
     if (needsId && (id == null || !_uuid.hasMatch(id))) {
       throw ApiFailure(
-        isTransfer
+        isBill
+            ? 'Bill not found.'
+            : isRecurring
+            ? 'Recurring schedule not found.'
+            : isSavings
+            ? 'Savings goal not found.'
+            : isBudget
+            ? 'Budget not found.'
+            : isTransfer
             ? 'Transfer not found.'
             : isExpense
             ? 'Expense not found.'
@@ -144,12 +199,22 @@ class ApiClient {
     if ((endpoint == Endpoint.createIncome ||
             endpoint == Endpoint.createExpense ||
             endpoint == Endpoint.createTransfer ||
-            endpoint == Endpoint.reverseTransfer) &&
+            endpoint == Endpoint.reverseTransfer ||
+            endpoint == Endpoint.contributeSavings ||
+            endpoint == Endpoint.releaseSavings ||
+            endpoint == Endpoint.recurringExecute ||
+            endpoint == Endpoint.billPay) &&
         idempotencyKey != null) {
       request.headers['Idempotency-Key'] = idempotencyKey;
     }
     if ((endpoint == Endpoint.deleteIncome ||
-            endpoint == Endpoint.deleteExpense) &&
+            endpoint == Endpoint.deleteExpense ||
+            endpoint == Endpoint.archiveBudget ||
+            endpoint == Endpoint.archiveSavingsGoal ||
+            endpoint == Endpoint.recurringPause ||
+            endpoint == Endpoint.recurringResume ||
+            endpoint == Endpoint.recurringCancel ||
+            endpoint == Endpoint.billCancel) &&
         expectedVersion != null) {
       request.headers['If-Match'] = '$expectedVersion';
     }
@@ -246,6 +311,34 @@ class ApiClient {
         expense: true,
       ),
       409 when endpoint.path.startsWith('incomes') => _incomeConflict(response),
+      409
+          when const [
+            'budgets',
+            'savings-goals',
+            'recurring-transactions',
+            'bills',
+          ].contains(endpoint.path.split('/').first) =>
+        _knownConflict(
+          response,
+          const {
+            'Insufficient available wallet balance':
+                'The selected wallet has insufficient available funds.',
+            'Insufficient wallet balance':
+                'The selected wallet has insufficient funds.',
+            'An active budget already exists for this month and scope':
+                'An active budget already exists for this month and scope.',
+            'Release all reserved funds before archiving this goal':
+                'Release all reserved funds before archiving this goal.',
+            'Release exceeds this wallet\'s reservation for the goal':
+                'The amount exceeds this wallet’s reservation for the goal.',
+            'Contribution exceeds the remaining savings target':
+                'The amount exceeds the remaining savings target.',
+            'This occurrence is no longer eligible or not yet due':
+                'This occurrence is no longer eligible or not yet due.',
+            'This bill is no longer unpaid': 'This bill is no longer unpaid.',
+          },
+          'This operation conflicts with current financial data. Reload and try again.',
+        ),
       404 when endpoint.path.startsWith('transfers') =>
         'The transfer or wallet could not be found.',
       409 when endpoint.path.startsWith('transfers') => _knownConflict(
@@ -253,6 +346,7 @@ class ApiClient {
         const {
           'Insufficient wallet balance':
               'The sending wallet has insufficient funds.',
+          'Insufficient available wallet balance': 'The sending wallet has insufficient available funds after savings reservations.',
           'Wallet balance would exceed its maximum':
               'The receiving wallet would exceed its balance limit.',
           'Select an active wallet': 'Both wallets must be active. Restore archived wallets before continuing.',
@@ -276,6 +370,10 @@ class ApiClient {
           'Expense changed. Reload it before continuing.',
       'Insufficient wallet balance':
           'The wallet has insufficient funds for this expense.',
+      'Insufficient available wallet balance':
+          'This change would spend reserved savings.',
+      'Bill payment expenses are immutable':
+          'Expenses linked to bill payments are read-only.',
       'Select an active expense category': 'Select an active expense category.',
       'Income changed. Reload it before continuing.':
           'Income changed. Reload it before continuing.',

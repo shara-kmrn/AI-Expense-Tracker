@@ -297,6 +297,16 @@ class _WalletDetailsPageState extends State<WalletDetailsPage> {
               title: const Text('Current balance'),
               subtitle: Text(walletMoney(wallet.current)),
             ),
+            if (wallet.reserved > BigInt.zero) ...[
+              ListTile(
+                title: const Text('Reserved savings'),
+                subtitle: Text(walletMoney(wallet.reserved)),
+              ),
+              ListTile(
+                title: const Text('Available to spend'),
+                subtitle: Text(walletMoney(wallet.available)),
+              ),
+            ],
             ListTile(
               title: const Text('Created'),
               subtitle: Text(dates.formatFullDate(wallet.createdAt.toLocal())),

@@ -69,6 +69,9 @@ class _IncomeEditorState extends State<IncomeEditor> {
             ],
           );
         }
+        if (data.$2?.billPaymentProtected == true) {
+          return const AppErrorMessage('Bill-payment expenses are read-only.');
+        }
         return _IncomeForm(
           widget.auth,
           widget.repository,
