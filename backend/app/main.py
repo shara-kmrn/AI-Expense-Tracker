@@ -1,3 +1,4 @@
+import logging
 from contextlib import asynccontextmanager
 from functools import partial
 from threading import BoundedSemaphore
@@ -10,6 +11,7 @@ from app.api.v1.router import router
 from app.auth.dependencies import AuthLimiter
 from app.auth.recovery import smtp_delivery
 from app.core.config import Settings
+from app.dashboard.access_log import dashboard_access_filter
 from app.db.session import build_engine
 
 
@@ -18,6 +20,7 @@ def create_app(settings: Settings) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
+        logging.getLogger("uvicorn.access").addFilter(dashboard_access_filter)
         try:
             yield
         finally:

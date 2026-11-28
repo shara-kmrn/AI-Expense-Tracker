@@ -123,6 +123,36 @@ Details show the original transfer or compensation, archived-wallet indicators, 
 
 An uncertain transfer or reversal retains its payload and UUIDv4 key in session memory. Check authoritative history or the original's reversal link, or explicitly retry with the same key. Logout clears pending operations. After a process restart, check history before resubmitting. Automated tests cover exact parsing, stale history, confirmation and cancellation, same-key retries, and refreshed wallet balances. Live Chrome-to-API, manual Chrome, and physical Android verification remain deferred to Phase 08.
 
+## Financial dashboard and Activity
+
+Home shows current active wallet balances, selected-month income and expenses,
+net cash flow, cash flow bars and trends, category spending, and recent activity.
+The selected month defaults to Colombo's current month. The month picker
+allows historical months. Wallet balances and recent activity show current
+data independently of that selection.
+
+Home, Wallets, Activity and Settings provide bottom navigation. The dashboard
+links to the existing profile and management screens. Quick actions open the
+existing income, expense and transfer forms or Wallet Management. Activity combines income,
+expenses, original transfers and compensating reversals with type, wallet,
+date and search filters. It loads bounded pages and opens the existing details
+screen for each record.
+
+The repository parses exact response strings as BigInt minor units. Chart
+geometry uses bounded approximate ratios. The chart text and monetary totals
+use the exact amounts, including negative and large aggregates. Pull to refresh
+or return from a financial screen to re-read the authoritative data. Overview,
+trend and category sections load separately and can show per-section errors.
+Failed refreshes label retained results. Account changes and request generation
+checks prevent old responses from restoring another user's data or a previous
+month. Dashboard data stays in memory.
+
+Run `flutter analyze` and `flutter test` for the mocked-HTTP unit and widget
+suites. They cover account isolation, month changes, failed refreshes, large
+amounts at increased text scaling, Activity pagination and existing detail
+navigation. Live Chrome-to-API, comprehensive manual Chrome and physical
+Android testing remain deferred to Phase 08.
+
 ## Verification
 
 ```powershell

@@ -74,8 +74,13 @@ def refresh(client, token):
     return client.post(f"{API}/auth/refresh", json={"refresh_token": token})
 
 
+class AuthorizationHeaders(dict):
+    def __repr__(self):
+        return "{'Authorization': '[redacted]'}"
+
+
 def bearer(token):
-    return {"Authorization": f"Bearer {token}"}
+    return AuthorizationHeaders(Authorization=f"Bearer {token}")
 
 
 def me(client, token):
