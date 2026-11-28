@@ -159,6 +159,60 @@ The integration suites require `TEST_DATABASE_URL` and revision `0008` on the is
 
 Connection failures report a sanitized PostgreSQL diagnostic. The application engine suppresses informational SQL and pool logging and hides bound parameters. The pytest configuration keeps tracebacks while suppressing frame locals, which can contain driver configuration. For a connection failure, verify the isolated database identity, listener, and role with an interactive `psql` session.
 
+## Financial dashboard
+
+The dashboard reads the existing wallets, incomes, expenses, categories and
+transfers. All four routes require a valid authenticated session and return
+`Cache-Control: no-store`. The session determines ownership in every query
+branch and join. A foreign wallet ID produces an empty activity page. Requests
+are read-only. Uvicorn's dashboard access records omit query strings. Configure
+any upstream proxy or application monitor to omit them as well.
+
+| GET route under `/api/v1/dashboard` | Parameters and result |
+| --- | --- |
+| `/overview` | Optional `month`. Returns currency, month, inclusive start, exclusive end, UTC snapshot timestamp, active wallet count and balance, wallet-type totals, income and expense totals and counts, net cash flow, and up to five wallets and five recent transactions. |
+| `/cash-flow` | Optional ending `month` and `months` (1–12, default 6). Returns chronological income, expense and net totals with zero rows for empty months. |
+| `/expense-breakdown` | Optional `month`. Returns total spending and exact amounts, counts and metadata per category. Orders by amount descending, then normalized name and ID. |
+| `/transactions` | Optional `type`, `date_from`, `date_to`, `wallet_id`, `q`, `limit` (1–100, default 50) and `offset` (0–1,000,000). Returns `items` and nullable `next_offset`. Date filters are inclusive. Search matches literal text in titles, notes, category and wallet names. A transfer matches both wallets. |
+
+For example, `GET /api/v1/dashboard/cash-flow?month=2024-02&months=1`
+can return `{"currency":"LKR","months":[{"month":"2024-02","income":"2.01","expenses":"3.02","net_cash_flow":"-1.01"}]}`.
+For transfer history, use `GET /api/v1/dashboard/transactions?type=TRANSFER_REVERSAL&limit=20`.
+Each item has a compound identity of type and record ID, a positive amount,
+a business date and UTC creation timestamp. It includes the applicable wallet
+and category or source and destination, plus transfer reversal status and links.
+Ordering is business date descending, creation timestamp descending, type
+ascending and ID descending. Concurrent writes can shift offset pages.
+
+Current balance sums active wallet balances, regardless of selected month.
+Current wallet previews and recent activity are independent of month selection.
+Monthly cash flow sums remaining income and expenses in the selected month,
+then subtracts expenses from income. Opening balances, transfers and reversals
+are excluded from cash flow. Soft-deleted financial records are excluded, and
+archived wallet and category references remain visible on historical records.
+Net cash flow measures the period's recorded income minus expenses. LKR amounts
+are summed with PostgreSQL NUMERIC and serialized from Decimal to exact
+two-decimal strings, including signed net totals and large aggregates.
+
+Month parameters use `YYYY-MM` and default to the current Colombo month.
+Future months are rejected. SQL uses half-open date ranges. Overview uses
+one PostgreSQL statement for its aggregates, previews and snapshot timestamp.
+The other endpoints each have their own statement snapshot and may observe
+newer committed data. Independent aggregates avoid join multiplication.
+Activity uses owner-filtered UNION ALL branches with per-branch limits before
+the final ordering and limit. Existing owner/date and wallet indexes cover the
+structured lookups. Substring search and large offsets may require more work
+within one owner's history. Query plans were reviewed on isolated test data.
+Production-scale performance remains unverified. No migration was needed.
+Alembic remains at `0008`.
+
+Run the real PostgreSQL dashboard coverage and all backend regressions with
+`python -m pytest -q -p no:cacheprovider --tb=line`. The PostgreSQL fixture
+verifies the isolated database identity and removes disposable accounts.
+Future budget, savings and reporting modules can use their own authenticated
+aggregates alongside the cash-flow sections. The previously exposed local test
+credential remains a separate unresolved issue.
+
 ## Wallet transfers
 
 Transfers record internal movements between different active wallets owned by the same user. No external payment or bank integration is involved. Amounts are positive exact LKR decimal strings with up to two fractional digits and a maximum of `9999999999999999.99`. Completed dates use the Colombo calendar date policy. Historical dates label the record, and the current wallet balances control eligibility.

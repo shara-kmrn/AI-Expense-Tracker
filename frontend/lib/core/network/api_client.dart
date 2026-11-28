@@ -42,7 +42,11 @@ enum Endpoint {
   transfers('GET', 'transfers', 200),
   transfer('GET', 'transfers/{id}', 200),
   createTransfer('POST', 'transfers', 201),
-  reverseTransfer('POST', 'transfers/{id}/reverse', 201);
+  reverseTransfer('POST', 'transfers/{id}/reverse', 201),
+  dashboardOverview('GET', 'dashboard/overview', 200),
+  dashboardCashFlow('GET', 'dashboard/cash-flow', 200),
+  dashboardBreakdown('GET', 'dashboard/expense-breakdown', 200),
+  dashboardTransactions('GET', 'dashboard/transactions', 200);
 
   const Endpoint(this.method, this.path, this.status);
   final String method;

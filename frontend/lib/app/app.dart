@@ -8,6 +8,10 @@ import '../features/auth/presentation/auth_forms.dart';
 import '../features/categories/data/category_repository.dart';
 import '../features/categories/presentation/categories_page.dart';
 import '../features/categories/presentation/category_form.dart';
+import '../features/dashboard/data/dashboard_repository.dart';
+import '../features/dashboard/presentation/activity_page.dart';
+import '../features/dashboard/presentation/dashboard_page.dart';
+import '../features/dashboard/presentation/dashboard_widgets.dart';
 import '../features/profile/presentation/account_pages.dart';
 import '../features/incomes/data/income_repository.dart';
 import '../features/incomes/data/income_choices.dart';
@@ -56,6 +60,7 @@ class _ExpenseTrackerAppState extends State<ExpenseTrackerApp> {
     super.initState();
     final auth = widget.auth;
     final categories = CategoryRepository(auth.repository.client);
+    final dashboard = DashboardRepository(auth.repository.client);
     final wallets = WalletRepository(auth.repository.client);
     final transfers = _transfers = TransferRepository(
       auth.repository.client,
@@ -152,8 +157,18 @@ class _ExpenseTrackerAppState extends State<ExpenseTrackerApp> {
         form('/reset', FormAction.reset),
         GoRoute(
           path: '/home',
-          builder: (_, _) => HomePage(auth),
+          builder: (_, _) =>
+              DashboardPage(auth, dashboard, key: ValueKey(auth.user?.id)),
           routes: [
+            GoRoute(
+              path: 'activity',
+              builder: (_, _) => UnifiedActivityPage(
+                auth,
+                dashboard,
+                transfers,
+                key: ValueKey(auth.user?.id),
+              ),
+            ),
             GoRoute(
               path: 'profile',
               builder: (_, _) => ProfilePage(auth),
@@ -161,8 +176,10 @@ class _ExpenseTrackerAppState extends State<ExpenseTrackerApp> {
             ),
             GoRoute(
               path: 'settings',
-              builder: (_, _) =>
-                  SettingsPage(auth, canDelete: widget.canDelete),
+              builder: (_, _) => FinanceTabs(
+                3,
+                SettingsPage(auth, canDelete: widget.canDelete),
+              ),
               routes: [
                 form('password', FormAction.change),
                 form('delete', FormAction.delete),
@@ -213,8 +230,10 @@ class _ExpenseTrackerAppState extends State<ExpenseTrackerApp> {
             ),
             GoRoute(
               path: 'wallets',
-              builder: (_, _) =>
-                  WalletsPage(auth, wallets, key: ValueKey(auth.user?.id)),
+              builder: (_, _) => FinanceTabs(
+                1,
+                WalletsPage(auth, wallets, key: ValueKey(auth.user?.id)),
+              ),
               routes: [
                 GoRoute(
                   path: 'add',
