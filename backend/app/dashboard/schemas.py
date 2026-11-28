@@ -57,6 +57,8 @@ class Overview(BaseModel):
     period_end: date
     snapshot_at: UtcTimestamp
     current_total_balance: Money
+    reserved_balance: Money
+    available_balance: Money
     active_wallet_count: int
     monthly_income: Money
     monthly_expenses: Money

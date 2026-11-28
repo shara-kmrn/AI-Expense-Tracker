@@ -497,19 +497,23 @@ class _IncomeDetailsState extends State<IncomeDetails> {
                 title: const Text('Updated'),
                 subtitle: Text(record.updated.toUtc().toIso8601String()),
               ),
-              AppPrimaryButton(
-                'Edit $noun',
-                onPressed: _busy
-                    ? null
-                    : () async {
-                        await context.push('$route/${record.id}/edit');
-                        if (mounted) _refresh();
-                      },
-              ),
-              AppSecondaryButton(
-                'Delete $noun',
-                onPressed: _busy ? null : () => _delete(record),
-              ),
+              if (record.billPaymentProtected)
+                const AppErrorMessage('Bill-payment expenses are read-only.')
+              else ...[
+                AppPrimaryButton(
+                  'Edit $noun',
+                  onPressed: _busy
+                      ? null
+                      : () async {
+                          await context.push('$route/${record.id}/edit');
+                          if (mounted) _refresh();
+                        },
+                ),
+                AppSecondaryButton(
+                  'Delete $noun',
+                  onPressed: _busy ? null : () => _delete(record),
+                ),
+              ],
             ],
           ],
         );

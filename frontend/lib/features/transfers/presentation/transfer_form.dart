@@ -114,7 +114,7 @@ class _TransferEditorState extends State<TransferEditor> {
     if (!source.active || !destination.active) {
       return 'Restore both wallets before making this movement.';
     }
-    if (source.current < amount) {
+    if (source.available < amount) {
       return 'The sending wallet has insufficient funds.';
     }
     if (destination.current + amount > _maxMinor) {
@@ -417,7 +417,7 @@ class _TransferEditorState extends State<TransferEditor> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Available source balance: ${walletMoney(source.current)}',
+                      'Available source balance: ${walletMoney(source.available)}',
                     ),
                     Text(
                       'Current destination balance: ${walletMoney(destination.current)}',

@@ -85,7 +85,7 @@ class IncomeChoiceLoader {
           ),
         );
         balances.addEntries(
-          page.items.map((item) => MapEntry(item.id, item.current)),
+          page.items.map((item) => MapEntry(item.id, item.available)),
         );
         items.addAll(
           page.items.map(

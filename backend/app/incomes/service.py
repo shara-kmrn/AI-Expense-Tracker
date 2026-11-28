@@ -10,6 +10,10 @@ def create(db, owner, key, data):
     return service.create(db, owner, key, data, _OPERATION)
 
 
+def post_record(db, owner, data):
+    return service.post_record(db, owner, data, _OPERATION)
+
+
 def edit(db, owner, record_id, data):
     return service.edit(db, owner, record_id, data, _OPERATION)
 

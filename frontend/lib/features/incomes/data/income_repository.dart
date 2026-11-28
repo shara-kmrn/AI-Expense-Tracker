@@ -44,6 +44,7 @@ class IncomeRecord {
        walletId = json['wallet_id'] as String,
        walletName = json['wallet_name'] as String,
        walletActive = json['wallet_active'] as bool,
+       billPaymentProtected = json['bill_payment_protected'] == true,
        created = DateTime.parse(json['created_at'] as String),
        updated = DateTime.parse(json['updated_at'] as String) {
     if (json['currency'] != 'LKR') {
@@ -64,7 +65,7 @@ class IncomeRecord {
   final BigInt amount;
   final DateTime date, created, updated;
   final int version;
-  final bool categoryActive, walletActive;
+  final bool categoryActive, walletActive, billPaymentProtected;
 }
 
 typedef IncomeTotal = ({String name, BigInt amount});

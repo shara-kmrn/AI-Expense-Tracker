@@ -6,7 +6,8 @@ class DashboardAccessFilter(logging.Filter):
         args = record.args
         if isinstance(args, tuple) and len(args) == 5 and isinstance(args[2], str):
             path, _, _ = args[2].partition("?")
-            if "/api/v1/dashboard/" in path:
+            private_queries = ("/api/v1/dashboard", "/api/v1/bills")
+            if any(path == prefix or path.startswith(f"{prefix}/") for prefix in private_queries):
                 record.args = (*args[:2], path, *args[3:])
         return True
 

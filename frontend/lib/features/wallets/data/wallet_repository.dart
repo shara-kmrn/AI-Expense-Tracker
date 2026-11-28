@@ -52,6 +52,9 @@ class WalletRecord {
       type = WalletType.parse(json['type']),
       opening = parseWalletMoney(json['opening_balance'] as String),
       current = parseWalletMoney(json['current_balance'] as String),
+      reserved = parseWalletMoney(
+        json['reserved_balance'] as String? ?? '0.00',
+      ),
       icon = json['icon'] as String,
       color = json['color'] as String,
       active = json['is_active'] as bool,
@@ -61,7 +64,8 @@ class WalletRecord {
   }
   final String id, name, icon, color;
   final WalletType type;
-  final BigInt opening, current;
+  final BigInt opening, current, reserved;
+  BigInt get available => current - reserved;
   final bool active;
   final DateTime createdAt, updatedAt;
 }

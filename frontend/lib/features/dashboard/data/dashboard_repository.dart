@@ -39,6 +39,12 @@ class DashboardOverview {
   DashboardOverview.fromJson(Map<String, dynamic> json)
     : month = json['month'] as String,
       balance = parseWalletMoney(json['current_total_balance'] as String),
+      reserved = json['reserved_balance'] == null
+          ? null
+          : parseWalletMoney(json['reserved_balance'] as String),
+      available = json['available_balance'] == null
+          ? null
+          : parseWalletMoney(json['available_balance'] as String),
       income = parseWalletMoney(json['monthly_income'] as String),
       expenses = parseWalletMoney(json['monthly_expenses'] as String),
       net = dashboardMoney(json['net_cash_flow']),
@@ -51,6 +57,7 @@ class DashboardOverview {
 
   final String month;
   final BigInt balance, income, expenses, net;
+  final BigInt? reserved, available;
   final int activeWallets;
   final List<DashboardWallet> breakdown, wallets;
   final List<ActivityEntry> recent;

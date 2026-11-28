@@ -61,6 +61,8 @@ class WalletResponse(BaseModel):
     currency: Currency
     opening_balance: Money
     current_balance: Money
+    reserved_balance: Money
+    available_balance: Money
     icon: str
     color: str
     is_active: bool

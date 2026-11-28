@@ -150,6 +150,18 @@ class _DashboardPageState extends State<DashboardPage> with RefreshOnReturn {
                             ),
                           ),
                           Text('${data.activeWallets} active wallets'),
+                          if (data.reserved case final reserved?)
+                            FinanceAmount(
+                              'Reserved savings',
+                              reserved,
+                              AppColors.gold,
+                            ),
+                          if (data.available case final available?)
+                            FinanceAmount(
+                              'Available to spend',
+                              available,
+                              AppColors.success,
+                            ),
                         ],
                       ),
                     ),
@@ -198,6 +210,16 @@ class _DashboardPageState extends State<DashboardPage> with RefreshOnReturn {
                     ),
                   ],
                 ),
+              ),
+              financeHeading('Financial management'),
+              Wrap(
+                spacing: AppSpacing.xs,
+                children: [
+                  _link(context, 'Budgets', '/home/budgets'),
+                  _link(context, 'Savings goals', '/home/savings'),
+                  _link(context, 'Recurring transactions', '/home/recurring'),
+                  _link(context, 'Bills', '/home/bills'),
+                ],
               ),
               financeHeading('Quick actions'),
               Wrap(

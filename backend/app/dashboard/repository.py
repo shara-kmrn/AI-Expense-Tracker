@@ -75,6 +75,8 @@ OVERVIEW = text(f"""
         expense.total AS monthly_expenses, income.total - expense.total AS net_cash_flow,
         income.records AS income_count, expense.records AS expense_count,
         (SELECT coalesce(sum(current_balance), 0) FROM active_wallets) AS current_total_balance,
+        (SELECT coalesce(sum(reserved_balance), 0) FROM active_wallets) AS reserved_balance,
+        (SELECT coalesce(sum(current_balance - reserved_balance), 0) FROM active_wallets) AS available_balance,
         (SELECT count(*) FROM active_wallets) AS active_wallet_count,
         ARRAY(SELECT jsonb_build_object('type', type, 'balance', CAST(sum(current_balance) AS text))
               FROM active_wallets GROUP BY type ORDER BY type) AS wallet_breakdown,

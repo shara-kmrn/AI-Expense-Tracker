@@ -2,7 +2,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, ForeignKeyConstraint, Index, Integer, Numeric, String, func
+from sqlalchemy import UniqueConstraint, CheckConstraint, Date, DateTime, ForeignKey, ForeignKeyConstraint, Index, Integer, Numeric, String, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -12,6 +12,7 @@ from app.db.base import Base
 class Expense(Base):
     __tablename__ = "expenses"
     __table_args__ = (
+        UniqueConstraint("user_id", "id", name="uq_expenses_owner_id"),
         ForeignKeyConstraint(
             ["user_id", "wallet_id"], ["wallets.user_id", "wallets.id"],
             name="fk_expenses_wallet_owner", deferrable=True, initially="DEFERRED",

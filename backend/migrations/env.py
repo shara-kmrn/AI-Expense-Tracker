@@ -5,11 +5,15 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.config import Settings
 from app.auth import models  # noqa: F401 - register ORM metadata
+from app.bills import models as bill_models  # noqa: F401 - register ORM metadata
+from app.budgets import models as budget_models  # noqa: F401 - register ORM metadata
 from app.categories import models as category_models  # noqa: F401 - register ORM metadata
 from app.db.base import Base
 from app.db.session import DatabaseNotConfigured, build_engine
 from app.expenses import models as expense_models  # noqa: F401 - register ORM metadata
 from app.incomes import models as income_models  # noqa: F401 - register ORM metadata
+from app.recurring import models as recurring_models  # noqa: F401 - register ORM metadata
+from app.savings import models as savings_models  # noqa: F401 - register ORM metadata
 from app.transfers import models as transfer_models  # noqa: F401 - register ORM metadata
 from app.wallets import models as wallet_models  # noqa: F401 - register ORM metadata
 

@@ -17,6 +17,7 @@ class ExpenseUpdate(FinancialUpdate):
 
 class ExpenseResponse(FinancialResponse):
     expense_date: date
+    bill_payment_protected: bool = False
 
 
 class ExpensePage(BaseModel):
