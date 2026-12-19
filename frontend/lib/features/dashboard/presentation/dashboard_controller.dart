@@ -31,6 +31,7 @@ class DashboardController extends ChangeNotifier {
   final overview = DashboardSection<DashboardOverview>();
   final cashFlow = DashboardSection<List<CashFlowMonth>>();
   final breakdown = DashboardSection<ExpenseBreakdown>();
+  final planning = DashboardSection<Map<String, dynamic>>();
 
   String month = calendarDate(colomboToday()).substring(0, 7);
   String? _owner;
@@ -51,6 +52,7 @@ class DashboardController extends ChangeNotifier {
     overview.clear();
     cashFlow.clear();
     breakdown.clear();
+    planning.clear();
   }
 
   Future<void> select(String selected) {
@@ -65,8 +67,9 @@ class DashboardController extends ChangeNotifier {
     if (_refresh case final pending?) return pending;
     final revision = ++_revision;
     final selected = month;
-    overview.loading = cashFlow.loading = breakdown.loading = true;
-    overview.error = cashFlow.error = breakdown.error = null;
+    overview.loading = cashFlow.loading = breakdown.loading = planning.loading =
+        true;
+    overview.error = cashFlow.error = breakdown.error = planning.error = null;
     final pending =
         Future.wait([
           _load(
@@ -84,12 +87,28 @@ class DashboardController extends ChangeNotifier {
             revision,
             (access) => repository.breakdown(access, selected),
           ),
+          _loadPlanning(revision, selected),
         ]).then((_) {
           if (revision == _revision) _refresh = null;
         });
     _refresh = pending;
     notifyListeners();
     return pending;
+  }
+
+  Future<void> _loadPlanning(int revision, String selected) async {
+    try {
+      await auth.authenticatedMutation(repository.syncNotifications);
+    } catch (_) {
+      // Planning data remains readable if evaluating new alerts fails.
+    }
+    if (revision == _revision) {
+      await _load(
+        planning,
+        revision,
+        (access) => repository.planning(access, selected),
+      );
+    }
   }
 
   Future<void> _load<T>(

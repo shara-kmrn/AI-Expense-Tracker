@@ -31,6 +31,10 @@ class BudgetRepository {
   const BudgetRepository(this.client);
   final ApiClient client;
 
+  Future<Budget> get(String access, String id) async => Budget.fromJson(
+    await client.send(Endpoint.budget, bearer: access, budgetId: id),
+  );
+
   Future<BudgetPageData> list(
     String access, {
     String? month,

@@ -1,5 +1,87 @@
 # FastAPI and PostgreSQL backend foundation
 
+## Phase 6.2 APIs
+
+Every route below is under `/api/v1`, validates the active bearer session,
+derives the owner from that session, and returns `Cache-Control: no-store`.
+Configure any upstream access logger to omit query strings and credentials.
+
+| Route | Contract |
+| --- | --- |
+| `GET /settings`, `PATCH /settings` | Get or update application preferences. PATCH requires `expected_version` and at least one supported preference. A stale version returns 409. |
+| `GET /notifications` | Newest first. Supports `type`, `unread`, `limit` (1–100), and `offset`. Returns `items` and `next_offset`. |
+| `GET /notifications/unread-count` | Counts unread notifications for the current owner. |
+| `POST /notifications/sync` | Evaluates up to 50 candidates per enabled source, and returns `created_count` and a nullable `next_offset`. Pass that offset to continue. |
+| `PATCH /notifications/{id}/read`, `POST /notifications/read-all` | Mark one or all notifications read. Repeated operations preserve the initial read timestamp. |
+| `GET /analytics/overview` | Totals, comparison, zero-filled trends, category and wallet breakdowns, and planning previews. |
+| `GET /reports/financial-summary/pdf`, `GET /reports/transactions/csv` | Download a private, filtered report. Both require inclusive `start_date` and `end_date`. |
+| `GET /dashboard/planning` | Monthly overall budget and category warnings, current savings and bills, due recurring records, and unread count. Each preview is capped at five items. Existing Dashboard routes are retained. |
+
+Settings default to `DARK`, `LKR`, all in-app alert categories enabled, and
+three days' bill advance notice. Lead time accepts 0–30 calendar days. Themes
+are `DARK`, `LIGHT`, and `SYSTEM`. Settings are provisioned on first access
+with one row per user. Account deletion cascades to settings and notifications.
+
+Notifications are persisted in PostgreSQL and evaluated during authenticated
+app refresh and explicit sync. Alerts include budget warning, limit reached and
+exceeded, bill upcoming, due today and overdue, savings thresholds of 25%,
+50%, 75% and completion, and recurring due and overdue. Sync emits the current
+budget or due stage at the observed snapshot. Savings can emit up to four
+previously unseen thresholds in one evaluation. The key includes alert type,
+record ID, and the budget month, bill due date, milestone, or occurrence date,
+respectively. The same stage does not repeat if spending falls and rises, a
+budget limit or goal target changes, savings are released, or preferences are
+toggled. A bill reschedule can generate stages for its new date. Paid and
+cancelled bills, archived budgets and savings goals, and paused, cancelled or
+finished schedules generate no new alerts. History remains accessible.
+Delivery occurs in the app during synchronization. The app needs to be opened
+for evaluation. Synchronization never posts financial transactions.
+
+Analytics accepts `period=day|week|month|custom`, `granularity=day|week|month`,
+optional owner-owned `wallet_id` and `category_id`, and
+`transaction_type=INCOME|EXPENSE`. Calendar periods use the Colombo date
+containing `start_date`, which defaults to today. Weeks begin Monday.
+Custom ranges require both inclusive dates, allow at most 366 days and reject
+future dates. Completed calendar periods compare to the preceding calendar
+period. Partial current periods compare to the same number of elapsed days of
+the previous period, capped at its end. Custom periods compare to the
+immediately preceding range of equal duration. Percentage change divides the
+signed difference by the magnitude of the previous amount. A zero previous
+denominator returns null. Trend bucket labels are calendar starts.
+
+Cash flow sums active recorded income and expenses in half-open date ranges,
+including generated recurring and bill-payment records once and preserving
+archived references. It excludes opening balances, transfers, unposted plans
+and savings reservations. PostgreSQL NUMERIC, Python Decimal and exact
+two-decimal response strings preserve monetary precision. Cash-flow totals,
+comparisons and breakdowns come from one statement snapshot. Planning previews
+are independently read and show the last selected month’s budget and current
+savings. Wallet balance is a separate current position.
+
+Exports accept the same wallet, category and transaction-type filters and use
+the same recorded cash-flow source. The PDF calculates summary and category
+totals from the same statement snapshot as its detail rows. The UTF-8 CSV has
+a BOM for spreadsheet compatibility and uses positive amounts with an explicit
+transaction type. Untrusted text with spreadsheet formula prefixes, including
+prefixes after whitespace or control characters, receives an apostrophe.
+PDF text is escaped before rendering. ReportLab’s built-in font covers
+Latin-based text. Unsupported characters, including Sinhala and Tamil, appear
+as explicitly marked placeholders. CSV preserves the original Unicode text.
+Filters are limited to 366 days. The PDF allows 500
+rows, CSV 5,000 rows, and both allow up to 8 MiB. Oversized requests return an
+error. A process allows two simultaneous exports, each with an eight-second
+database statement timeout. Files are generated in memory and served as
+attachments with date-based filenames.
+
+Revisions `0013` and `0014` add settings and notification storage with guarded
+downgrade and owner cascade. From `backend/`, upgrade the isolated test
+database with `python -m alembic -x target=test upgrade head`, run
+`python -m pytest -q -p no:cacheprovider` and `python -m pip check`, then
+verify its revision with `python -m alembic -x target=test current`.
+ReportLab, Pillow and charset-normalizer are pinned for PDF rendering.
+pypdf is a test-only dependency for parsing exported PDFs and checking text
+and pagination.
+
 The Android client will use this versioned REST API. The backend provides application liveness, PostgreSQL readiness, API documentation, and an Alembic migration baseline.
 
 - `app/main.py` creates the FastAPI app and applies CORS settings.
@@ -108,7 +190,7 @@ Run these commands from `backend/`. Revision `0001` is the empty baseline, `0002
 .\.venv\Scripts\python.exe -m pip check
 .\.venv\Scripts\python.exe -m alembic -x target=test current
 .\.venv\Scripts\python.exe -m alembic current
-.\.venv\Scripts\python.exe -m alembic upgrade 0008
+.\.venv\Scripts\python.exe -m alembic upgrade head
 .\.venv\Scripts\python.exe -m alembic current
 ```
 
@@ -155,7 +237,7 @@ The tests still run, and Uvicorn does not use this test client.
 
 The real PostgreSQL tests skip when `TEST_DATABASE_URL` is unset. They verify the connected test database and role before running a migration round trip inside a transaction that is rolled back. Configure both project databases on the same instance for the isolation checks.
 
-The integration suites require `TEST_DATABASE_URL` and revision `0008` on the isolated test database. They verify database and role identity, create uniquely named synthetic accounts, and remove those accounts when finished. SMTP is mocked in tests.
+The integration suites require `TEST_DATABASE_URL` and current Alembic head `0014` on the isolated test database. They verify database and role identity, create uniquely named synthetic accounts, and remove those accounts when finished. SMTP is mocked in tests.
 
 Connection failures report a sanitized PostgreSQL diagnostic. The application engine suppresses informational SQL and pool logging and hides bound parameters. The pytest configuration keeps tracebacks while suppressing frame locals, which can contain driver configuration. For a connection failure, verify the isolated database identity, listener, and role with an interactive `psql` session.
 
@@ -270,7 +352,7 @@ the final ordering and limit. Existing owner/date and wallet indexes cover the
 structured lookups. Substring search and large offsets may require more work
 within one owner's history. Query plans were reviewed on isolated test data.
 Production-scale performance remains unverified. No migration was needed.
-Alembic remains at `0008`.
+The original Dashboard release used revision `0008`. Current setup uses the Alembic head.
 
 Run the real PostgreSQL dashboard coverage and all backend regressions with
 `python -m pytest -q -p no:cacheprovider --tb=line`. The PostgreSQL fixture

@@ -198,3 +198,36 @@ Unit and widget tests use simulated HTTP responses and storage. The backend rema
 - **Completed in Chrome:** the manual visual design review passed. A separate automated Chrome run submitted registration to the isolated API, received HTTP 201, and returned to sign-in.
 - **Deferred from Phase 4.3/4.4 to Phase 08:** manual registration, duplicate and invalid form cases, invalid and successful login, Home navigation, profile retrieval and editing, read-only email, password change and old-session revocation, logout and back navigation, controlled forgot/reset and code reuse, account deletion and database absence, and network, loading, repeated-submit, and expired-session behavior.
 - **Physical Android verification in Phase 08:** secure-storage persistence and failure handling, process restart, backup and device transfer exclusions, debug loopback and release HTTPS behavior, keyboard insets, system Back behavior, text scaling, and full on-device account flows. APK generation remains a Phase 08 deliverable.
+## Phase 6.2
+
+Settings keeps account management together with theme and alert preferences.
+Dark preserves the black-and-champagne palette. Light uses warm surfaces and
+dark text. System uses the device brightness. Preferences are server-side,
+versioned and scoped to the active session. A failed write reloads the server
+value before displaying it.
+
+Home includes the notification bell, analytics and export shortcuts, and
+budget, savings, bill and recurring previews. Existing bottom tabs and Activity
+are retained. A planning fetch has its own loading and error state. Returning
+to Home or pulling to refresh refreshes Dashboard sections and evaluates
+in-app alerts. The notification center filters, pages and marks alerts read,
+and opens allowlisted financial destinations.
+
+Analytics supports day, calendar week, month and custom ranges, archived
+wallet and category choices, per-period comparisons and exact LKR amounts.
+Charts calculate geometry from bounded ratios of BigInt minor units. Planning
+previews use the selected ending month’s budgets and current savings
+allocations. Late responses from an older filter or authenticated session are
+discarded.
+
+Export Data generates a selected-period financial PDF or transaction CSV via
+the trusted API client. Binary requests use bearer authentication, the existing
+single-flight read refresh, redirect restrictions, MIME validation and a file
+size limit. Android opens the Storage Access Framework save dialog through a
+method channel. Flutter checks the active account before writing the in-memory
+download to the selected document. No broad storage permission is required.
+The user chooses the destination for the private report.
+
+Run `flutter analyze --no-pub` and `flutter test --no-pub` for automated
+checks. The export widget tests mock the native save channel. Native Android
+build, save-dialog and on-device verification are deferred to Phase 08.

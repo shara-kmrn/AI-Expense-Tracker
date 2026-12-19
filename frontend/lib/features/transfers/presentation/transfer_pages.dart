@@ -112,8 +112,9 @@ class _TransferHistoryPageState extends State<TransferHistoryPage> {
                       const SizedBox(height: AppSpacing.sm),
                       Text(
                         walletMoney(record.amount),
-                        style: Theme.of(context).textTheme.titleLarge
-                            ?.copyWith(color: AppColors.gold),
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          color: AppColors.forTheme(context, AppColors.gold),
+                        ),
                       ),
                       Text(
                         '${calendarDate(record.date)} · ${record.status.label}',
@@ -320,8 +321,9 @@ class _TransferDetailsPageState extends State<TransferDetailsPage> {
           children: [
             Text(
               walletMoney(record.amount),
-              style: Theme.of(context).textTheme.headlineSmall
-                  ?.copyWith(color: AppColors.gold),
+              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                color: AppColors.forTheme(context, AppColors.gold),
+              ),
             ),
             Text(record.status.label),
             const SizedBox(height: AppSpacing.md),

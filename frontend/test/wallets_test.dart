@@ -14,7 +14,7 @@ import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
-import 'auth_test.dart' show base, profile, tokens;
+import 'auth_test.dart' show base, dashboardBackgroundResponse, profile, tokens;
 
 const id = '10000000-0000-4000-8000-000000000001';
 
@@ -60,7 +60,10 @@ http.Response listing(List<Map<String, Object>> rows, {int? next}) =>
 ApiClient api(FutureOr<http.Response> Function(http.Request) dispatch) =>
     ApiClient(
       base,
-      MockClient((request) async => dispatch(request)),
+      MockClient(
+        (request) async =>
+            dashboardBackgroundResponse(request) ?? await dispatch(request),
+      ),
       allowLocalHttp: true,
     );
 

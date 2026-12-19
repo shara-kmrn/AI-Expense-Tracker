@@ -34,6 +34,13 @@ http.Response profile([String name = 'Test User']) => http.Response(
   200,
 );
 
+http.Response? dashboardBackgroundResponse(http.Request request) {
+  if (request.url.path.endsWith('/notifications/sync')) {
+    return http.Response('{"created_count":0,"next_offset":null}', 200);
+  }
+  return null;
+}
+
 class TestStore extends MemorySessionStore {
   bool failWrite = false;
   @override

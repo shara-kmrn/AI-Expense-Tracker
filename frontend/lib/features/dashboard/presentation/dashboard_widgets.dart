@@ -111,11 +111,109 @@ class FinanceAmount extends StatelessWidget {
         Text(label),
         Text(
           signedMoney(amount),
-          style: TextStyle(color: color, fontWeight: FontWeight.w700),
+          style: TextStyle(
+            color: AppColors.forTheme(context, color),
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ],
     ),
   );
+}
+
+class PlanningPreview extends StatelessWidget {
+  const PlanningPreview(this.data, {super.key});
+  final Map<String, dynamic> data;
+
+  List<Map<String, dynamic>> _items(String key) =>
+      (data[key] as List).cast<Map<String, dynamic>>();
+
+  @override
+  Widget build(BuildContext context) {
+    final overall =
+        (data['budget'] as Map<String, dynamic>)['overall']
+            as Map<String, dynamic>?;
+    final bills = data['bills'] as Map<String, dynamic>;
+    String money(Object? amount) => signedMoney(dashboardMoney(amount));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ListTile(
+          title: const Text('Overall budget'),
+          subtitle: Text(
+            overall == null
+                ? 'No overall budget for this month.'
+                : "${money(overall['spent'])} of ${money(overall['amount'])} · ${overall['utilization_percent']}%",
+          ),
+          onTap: () => context.push('/home/budgets'),
+        ),
+        for (final alert in _items('budget_warnings'))
+          ListTile(
+            leading: const Icon(Icons.warning_amber),
+            title: Text(
+              (alert['category'] as Map<String, dynamic>?)?['name']
+                      as String? ??
+                  'Category budget',
+            ),
+            subtitle: Text(
+              "${alert['utilization_percent']}% used · ${(alert['status'] as String).replaceAll('_', ' ').toLowerCase()}",
+            ),
+            onTap: () => context.push('/home/budgets'),
+          ),
+        ExpansionTile(
+          title: const Text('Savings goals'),
+          children: [
+            if (_items('savings').isEmpty)
+              const ListTile(title: Text('No active savings goals.')),
+            for (final goal in _items('savings'))
+              ListTile(
+                title: Text(goal['name'] as String),
+                subtitle: Text(
+                  "${money(goal['allocated'])} reserved of ${money(goal['target'])}",
+                ),
+                onTap: () => context.push("/home/savings/${goal['id']}"),
+              ),
+          ],
+        ),
+        ExpansionTile(
+          title: const Text('Bills'),
+          subtitle: Text(
+            "${bills['upcoming']} upcoming · ${bills['due_today']} due today · ${bills['overdue']} overdue",
+          ),
+          children: [
+            for (final stage in const {
+              'due_bills': 'Due today',
+              'overdue_bills': 'Overdue',
+              'upcoming_bills': 'Upcoming',
+            }.entries)
+              for (final bill in _items(stage.key))
+                ListTile(
+                  title: Text(bill['title'] as String),
+                  subtitle: Text(
+                    "${stage.value} · ${bill['due_date']} · ${money(bill['amount'])}",
+                  ),
+                  onTap: () => context.push("/home/bills/${bill['id']}"),
+                ),
+          ],
+        ),
+        ExpansionTile(
+          title: const Text('Recurring transactions due'),
+          children: [
+            if (_items('due_recurring').isEmpty)
+              const ListTile(title: Text('No recurring transactions due.')),
+            for (final schedule in _items('due_recurring'))
+              ListTile(
+                title: Text(schedule['title'] as String),
+                subtitle: Text(
+                  "${schedule['next_date']} · ${money(schedule['amount'])}",
+                ),
+                onTap: () => context.push("/home/recurring/${schedule['id']}"),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
 }
 
 BigInt maxAmount(BigInt a, BigInt b) => a > b ? a : b;
@@ -132,8 +230,8 @@ class FinanceBar extends StatelessWidget {
           ? 0
           : ((amount * BigInt.from(10000)) ~/ total).toInt() / 10000,
       minHeight: 7,
-      color: color,
-      backgroundColor: AppColors.elevated,
+      color: AppColors.forTheme(context, color),
+      backgroundColor: AppColors.forTheme(context, AppColors.elevated),
       borderRadius: BorderRadius.circular(8),
     ),
   );
@@ -151,10 +249,11 @@ class ActivityTile extends StatelessWidget {
       ActivityKind.transfer => (Icons.swap_horiz, AppColors.champagne, ''),
       ActivityKind.reversal => (Icons.undo, AppColors.champagne, ''),
     };
+    final foreground = AppColors.forTheme(context, color);
     return Card(
       child: ListTile(
         key: ValueKey(item.identity),
-        leading: Icon(icon, color: color),
+        leading: Icon(icon, color: foreground),
         title: Text(item.title),
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -171,7 +270,7 @@ class ActivityTile extends StatelessWidget {
             ),
             Text(
               '$sign${walletMoney(item.amount)}',
-              style: TextStyle(color: color),
+              style: TextStyle(color: foreground),
             ),
           ],
         ),
