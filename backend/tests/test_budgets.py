@@ -70,4 +70,4 @@ def test_concurrent_budget_uniqueness_and_populated_downgrade_guard(context):
             command.downgrade(config, "0008")
         conn.rollback()
     with engine.connect() as conn:
-        assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0012"
+        assert conn.scalar(text("SELECT version_num FROM alembic_version")) == "0014"

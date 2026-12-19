@@ -66,7 +66,7 @@ def test_postgres_migration_roundtrip(connection):
     def revisions():
         return MigrationContext.configure(connection).get_current_heads()
 
-    assert revisions() in {(), *((f"{number:04d}",) for number in range(1, 13))}, "Unexpected migration history on test database"
+    assert revisions() in {(), *((f"{number:04d}",) for number in range(1, 15))}, "Unexpected migration history on test database"
     if revisions() not in {(), ("0001",)}:
         command.downgrade(config, "0001")
     command.upgrade(config, "0001")
@@ -75,6 +75,19 @@ def test_postgres_migration_roundtrip(connection):
     assert revisions() == ()
     command.upgrade(config, "0001")
     assert revisions() == ("0001",)
+
+
+def test_phase_6_2_migration_roundtrip(connection):
+    config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+    config.cmd_opts = Namespace(x=["target=test"])
+    config.attributes["connection"] = connection
+    assert MigrationContext.configure(connection).get_current_heads() == ("0014",)
+    command.downgrade(config, "0012")
+    assert connection.scalar(text("SELECT to_regclass('user_settings')")) is None
+    assert connection.scalar(text("SELECT to_regclass('financial_notifications')")) is None
+    command.upgrade(config, "0014")
+    assert connection.scalar(text("SELECT to_regclass('user_settings')")) == "user_settings"
+    assert connection.scalar(text("SELECT to_regclass('financial_notifications')")) == "financial_notifications"
 
 
 def test_database_role_isolation(connection):

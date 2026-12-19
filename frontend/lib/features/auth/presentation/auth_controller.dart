@@ -196,6 +196,8 @@ class AuthController extends ChangeNotifier {
   Future<T> authenticatedRead<T>(Future<T> Function(String access) request) =>
       _authorized(request, retryRead: true);
 
+  int get sessionGeneration => _epoch;
+
   Future<T> authenticatedMutation<T>(
     Future<T> Function(String access) request,
   ) => _authorized(request);

@@ -113,7 +113,10 @@ class _IncomeHistoryState extends State<IncomeHistory> {
       final expense = widget.repository.expense;
       final noun = widget.repository.noun;
       final route = widget.repository.route;
-      final color = expense ? AppColors.error : AppColors.success;
+      final color = AppColors.forTheme(
+        context,
+        expense ? AppColors.error : AppColors.success,
+      );
       final today = colomboToday();
       final nextMonth = DateTime(month.year, month.month + 1);
       return AuthScreenLayout(
@@ -467,7 +470,10 @@ class _IncomeDetailsState extends State<IncomeDetails> {
                 subtitle: Text(
                   '${expense ? '-' : '+'} ${walletMoney(record.amount)}',
                   style: TextStyle(
-                    color: expense ? AppColors.error : AppColors.success,
+                    color: AppColors.forTheme(
+                      context,
+                      expense ? AppColors.error : AppColors.success,
+                    ),
                   ),
                 ),
               ),

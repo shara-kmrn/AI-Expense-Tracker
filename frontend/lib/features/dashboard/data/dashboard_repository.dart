@@ -189,6 +189,27 @@ class DashboardRepository {
         await _month(Endpoint.dashboardBreakdown, access, month),
       );
 
+  Future<Map<String, dynamic>> planning(String access, String month) async {
+    final data = await _month(Endpoint.dashboardPlanning, access, month);
+    if (data['budget'] is! Map<String, dynamic> ||
+        data['bills'] is! Map<String, dynamic> ||
+        data['unread_notifications'] is! int ||
+        !const [
+          'budget_warnings',
+          'savings',
+          'upcoming_bills',
+          'due_bills',
+          'overdue_bills',
+          'due_recurring',
+        ].every((key) => data[key] is List)) {
+      throw const FormatException('Invalid planning summary.');
+    }
+    return data;
+  }
+
+  Future<Map<String, dynamic>> syncNotifications(String access) =>
+      client.send(Endpoint.syncNotifications, bearer: access);
+
   Future<ActivityPageData> activity(
     String access,
     ActivityFilters filters,

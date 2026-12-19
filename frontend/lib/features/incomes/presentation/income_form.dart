@@ -264,9 +264,11 @@ class _IncomeFormState extends State<_IncomeForm> {
           if (available != balance)
             Text('Available for this edit: ${walletMoney(available)}'),
           if (amount != null && amount > available)
-            const Text(
+            Text(
               'The selected wallet may have insufficient funds.',
-              style: TextStyle(color: AppColors.error),
+              style: TextStyle(
+                color: AppColors.forTheme(context, AppColors.error),
+              ),
             )
           else if (amount != null)
             Text(

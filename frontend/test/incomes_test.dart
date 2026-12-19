@@ -14,7 +14,7 @@ import 'package:go_router/go_router.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
-import 'auth_test.dart' show base, profile, tokens;
+import 'auth_test.dart' show base, dashboardBackgroundResponse, profile, tokens;
 
 const incomeId = '10000000-0000-4000-8000-000000000001';
 const categoryId = '10000000-0000-4000-8000-000000000002';
@@ -53,7 +53,10 @@ http.Response summary([String total = '0.00']) =>
 ApiClient api(FutureOr<http.Response> Function(http.Request) dispatch) =>
     ApiClient(
       base,
-      MockClient((request) async => dispatch(request)),
+      MockClient(
+        (request) async =>
+            dashboardBackgroundResponse(request) ?? await dispatch(request),
+      ),
       allowLocalHttp: true,
     );
 

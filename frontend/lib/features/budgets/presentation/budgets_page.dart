@@ -243,6 +243,55 @@ class _BudgetsPageState extends State<BudgetsPage> {
   );
 }
 
+class BudgetDetailPage extends StatefulWidget {
+  const BudgetDetailPage(this.auth, this.repository, this.id, {super.key});
+  final AuthController auth;
+  final BudgetRepository repository;
+  final String id;
+
+  @override
+  State<BudgetDetailPage> createState() => _BudgetDetailPageState();
+}
+
+class _BudgetDetailPageState extends State<BudgetDetailPage> {
+  late Future<Budget> _result = _read();
+
+  Future<Budget> _read() => widget.auth.authenticatedRead(
+    (access) => widget.repository.get(access, widget.id),
+  );
+
+  @override
+  Widget build(BuildContext context) => AuthScreenLayout(
+    title: 'Budget details',
+    child: FutureBuilder<Budget>(
+      future: _result,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const LinearProgressIndicator();
+        }
+        if (snapshot.hasError) {
+          return Column(
+            children: [
+              AppErrorMessage(dashboardError(snapshot.error!)),
+              TextButton(
+                onPressed: () => setState(() => _result = _read()),
+                child: const Text('Try again'),
+              ),
+            ],
+          );
+        }
+        final budget = snapshot.data!;
+        return Column(
+          children: [
+            if (budget.archived) const ListTile(title: Text('Archived budget')),
+            _BudgetCard(budget),
+          ],
+        );
+      },
+    ),
+  );
+}
+
 class _BudgetCard extends StatelessWidget {
   const _BudgetCard(this.budget);
   final Budget budget;
@@ -263,7 +312,10 @@ class _BudgetCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(budget.name, style: AppTypography.section),
-          Text('${budget.month} · $status', style: TextStyle(color: color)),
+          Text(
+            '${budget.month} · $status',
+            style: TextStyle(color: AppColors.forTheme(context, color)),
+          ),
           FinanceAmount('Limit', budget.amount, AppColors.text),
           FinanceAmount('Spent', budget.spent, color),
           FinanceBar(progress, budget.amount, color),

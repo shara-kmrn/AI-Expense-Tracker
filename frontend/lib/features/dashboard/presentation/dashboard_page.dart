@@ -106,9 +106,31 @@ class _DashboardPageState extends State<DashboardPage> with RefreshOnReturn {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.all(AppSpacing.md),
             children: [
-              Text(
-                'Welcome, ${widget.auth.user?.fullName ?? ''}',
-                style: AppTypography.heading,
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Welcome, ${widget.auth.user?.fullName ?? ''}',
+                      style: AppTypography.heading,
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Notifications',
+                    onPressed: () => context.push('/home/notifications'),
+                    icon: Badge.count(
+                      isLabelVisible:
+                          (controller.planning.data?['unread_notifications']
+                                  as int? ??
+                              0) >
+                          0,
+                      count:
+                          controller.planning.data?['unread_notifications']
+                              as int? ??
+                          0,
+                      child: const Icon(Icons.notifications_outlined),
+                    ),
+                  ),
+                ],
               ),
               Wrap(
                 spacing: AppSpacing.xs,
@@ -146,7 +168,10 @@ class _DashboardPageState extends State<DashboardPage> with RefreshOnReturn {
                           Text(
                             walletMoney(data.balance),
                             style: AppTypography.heading.copyWith(
-                              color: AppColors.champagne,
+                              color: AppColors.forTheme(
+                                context,
+                                AppColors.champagne,
+                              ),
                             ),
                           ),
                           Text('${data.activeWallets} active wallets'),
@@ -215,6 +240,18 @@ class _DashboardPageState extends State<DashboardPage> with RefreshOnReturn {
               Wrap(
                 spacing: AppSpacing.xs,
                 children: [
+                  _link(
+                    context,
+                    'Analytics',
+                    '/home/analytics',
+                    Icons.insights_outlined,
+                  ),
+                  _link(
+                    context,
+                    'Export data',
+                    '/home/reports',
+                    Icons.download_outlined,
+                  ),
                   _link(context, 'Budgets', '/home/budgets'),
                   _link(context, 'Savings goals', '/home/savings'),
                   _link(context, 'Recurring transactions', '/home/recurring'),
@@ -310,6 +347,7 @@ class _DashboardPageState extends State<DashboardPage> with RefreshOnReturn {
                   ),
                 ),
               ),
+              FinanceSection(controller.planning, reload, PlanningPreview.new),
               financeHeading('Monthly cash flow trend'),
               FinanceSection(controller.cashFlow, reload, (months) {
                 final max = months.fold(

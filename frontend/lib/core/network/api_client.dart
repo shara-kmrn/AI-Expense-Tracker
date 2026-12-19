@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
@@ -14,6 +15,17 @@ enum Endpoint {
   editProfile('PATCH', 'users/me', 200),
   changePassword('POST', 'auth/change-password', 204),
   deleteAccount('DELETE', 'users/me', 204),
+  settings('GET', 'settings', 200),
+  updateSettings('PATCH', 'settings', 200),
+  analytics('GET', 'analytics/overview', 200),
+  reportPdf('GET', 'reports/financial-summary/pdf', 200),
+  reportCsv('GET', 'reports/transactions/csv', 200),
+  notifications('GET', 'notifications', 200),
+  unreadNotifications('GET', 'notifications/unread-count', 200),
+  syncNotifications('POST', 'notifications/sync', 200),
+  readNotification('PATCH', 'notifications/{id}/read', 200),
+  readAllNotifications('POST', 'notifications/read-all', 200),
+  dashboardPlanning('GET', 'dashboard/planning', 200),
   categories('GET', 'categories', 200),
   category('GET', 'categories/{id}', 200),
   createCategory('POST', 'categories', 201),
@@ -48,6 +60,7 @@ enum Endpoint {
   dashboardBreakdown('GET', 'dashboard/expense-breakdown', 200),
   dashboardTransactions('GET', 'dashboard/transactions', 200),
   budgets('GET', 'budgets', 200),
+  budget('GET', 'budgets/{id}', 200),
   createBudget('POST', 'budgets', 201),
   updateBudget('PATCH', 'budgets/{id}', 200),
   archiveBudget('DELETE', 'budgets/{id}', 204),
@@ -135,6 +148,7 @@ class ApiClient {
     String? savingsId,
     String? recurringId,
     String? billId,
+    String? notificationId,
     String? idempotencyKey,
     int? expectedVersion,
     Map<String, String>? query,
@@ -148,7 +162,9 @@ class ApiClient {
     final isSavings = endpoint.path.startsWith('savings-goals/');
     final isRecurring = endpoint.path.startsWith('recurring-transactions/');
     final isBill = endpoint.path.startsWith('bills/');
-    final id = isBill
+    final id = endpoint == Endpoint.readNotification
+        ? notificationId
+        : isBill
         ? billId
         : isRecurring
         ? recurringId
@@ -222,11 +238,62 @@ class ApiClient {
       request.headers['Content-Type'] = 'application/json';
       request.body = jsonEncode(body);
     }
+    final response = await _execute(endpoint, request, abort);
+    if (response.statusCode == 204 || endpoint == Endpoint.forgot) {
+      return const {};
+    }
+    try {
+      final json = jsonDecode(utf8.decode(response.bodyBytes));
+      if (json is Map<String, dynamic>) return json;
+    } on FormatException {
+      // The response body can contain secrets and must not be surfaced.
+    }
+    throw const ApiFailure(
+      'The service returned an unexpected response.',
+      uncertain: true,
+    );
+  }
+
+  Future<Uint8List> download(
+    Endpoint endpoint, {
+    required String bearer,
+    required Map<String, String> query,
+  }) async {
+    final mime = switch (endpoint) {
+      Endpoint.reportPdf => 'application/pdf',
+      Endpoint.reportCsv => 'text/csv',
+      _ => throw ArgumentError('Select a report export endpoint.'),
+    };
+    final abort = Completer<void>();
+    final request = http.AbortableRequest(
+      endpoint.method,
+      _base.resolve(endpoint.path).replace(queryParameters: query),
+      abortTrigger: abort.future,
+    )..followRedirects = false;
+    request.headers['Accept'] = mime;
+    request.headers['Authorization'] = 'Bearer $bearer';
+    final response = await _execute(endpoint, request, abort, reportMime: mime);
+    if (response.bodyBytes.isEmpty) {
+      throw const ApiFailure('The service returned an invalid report.');
+    }
+    return response.bodyBytes;
+  }
+
+  Future<http.Response> _execute(
+    Endpoint endpoint,
+    http.AbortableRequest request,
+    Completer<void> abort, {
+    String? reportMime,
+  }) async {
     late http.Response response;
     try {
       response = await _http
           .send(request)
-          .then(http.Response.fromStream)
+          .then(
+            (stream) => reportMime == null
+                ? http.Response.fromStream(stream)
+                : _readReport(endpoint, stream, reportMime),
+          )
           .timeout(
             timeout,
             onTimeout: () {
@@ -248,19 +315,33 @@ class ApiClient {
     if (response.statusCode != endpoint.status) {
       throw _failure(endpoint, response);
     }
-    if (response.statusCode == 204 || endpoint == Endpoint.forgot) {
-      return const {};
+    return response;
+  }
+
+  Future<http.Response> _readReport(
+    Endpoint endpoint,
+    http.StreamedResponse response,
+    String mime,
+  ) async {
+    const limit = 8 * 1024 * 1024;
+    final valid =
+        response.headers['content-type']?.split(';').first == mime &&
+        (response.contentLength ?? 0) <= limit;
+    if (response.statusCode != endpoint.status || !valid) {
+      await response.stream.listen((_) {}).cancel();
+      if (response.statusCode != endpoint.status) {
+        throw _failure(endpoint, http.Response('', response.statusCode));
+      }
+      throw const ApiFailure('The service returned an invalid report.');
     }
-    try {
-      final json = jsonDecode(utf8.decode(response.bodyBytes));
-      if (json is Map<String, dynamic>) return json;
-    } on FormatException {
-      // The response body can contain secrets and must not be surfaced.
+    final bytes = BytesBuilder(copy: false);
+    await for (final chunk in response.stream) {
+      if (bytes.length + chunk.length > limit) {
+        throw const ApiFailure('The report exceeds the download limit.');
+      }
+      bytes.add(chunk);
     }
-    throw const ApiFailure(
-      'The service returned an unexpected response.',
-      uncertain: true,
-    );
+    return http.Response.bytes(bytes.takeBytes(), response.statusCode);
   }
 
   static final _uuid = RegExp(
@@ -295,6 +376,12 @@ class ApiClient {
               endpoint == Endpoint.archiveCategory ||
               endpoint == Endpoint.restoreCategory =>
         'Category not found.',
+      422
+          when endpoint == Endpoint.reportPdf ||
+              endpoint == Endpoint.reportCsv =>
+        'Check the filters or choose a shorter reporting period.',
+      422 when endpoint == Endpoint.analytics =>
+        'Choose a range of up to 366 days and matching filters.',
       422 => 'Check the information you entered.',
       404 when endpoint.path.startsWith('wallets/') => 'Wallet not found.',
       409 when endpoint == Endpoint.createWallet =>
@@ -339,6 +426,7 @@ class ApiClient {
           },
           'This operation conflicts with current financial data. Reload and try again.',
         ),
+      404 when endpoint == Endpoint.budget => 'Budget not found.',
       404 when endpoint.path.startsWith('transfers') =>
         'The transfer or wallet could not be found.',
       409 when endpoint.path.startsWith('transfers') => _knownConflict(

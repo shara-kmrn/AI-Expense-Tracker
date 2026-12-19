@@ -323,11 +323,13 @@ class _AccountFormState extends State<AccountForm> {
                   FormAction.reset,
                   FormAction.change,
                 }.contains(action))
-                  const Padding(
-                    padding: EdgeInsets.only(bottom: AppSpacing.sm),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                     child: Text(
                       'Use 15–128 characters. Spaces and Unicode are allowed.',
-                      style: TextStyle(color: AppColors.muted),
+                      style: TextStyle(
+                        color: AppColors.forTheme(context, AppColors.muted),
+                      ),
                     ),
                   ),
                 if (action == FormAction.login)

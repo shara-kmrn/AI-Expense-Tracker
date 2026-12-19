@@ -92,7 +92,12 @@ class _CategoriesPageState extends State<CategoriesPage> {
           Text(title, style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: AppSpacing.xs),
           if (items.isEmpty)
-            Text(empty, style: const TextStyle(color: AppColors.muted))
+            Text(
+              empty,
+              style: TextStyle(
+                color: AppColors.forTheme(context, AppColors.muted),
+              ),
+            )
           else
             Card(
               child: Column(

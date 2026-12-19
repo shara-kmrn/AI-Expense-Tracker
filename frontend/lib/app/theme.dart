@@ -14,6 +14,27 @@ abstract final class AppColors {
   static const success = Color(0xFF4ADE80);
   static const error = Color(0xFFF87171);
   static const warning = Color(0xFFFBBF24);
+
+  static Color forTheme(BuildContext context, Color token) {
+    final theme = Theme.of(context);
+    if (theme.brightness == Brightness.dark) return token;
+    final scheme = theme.colorScheme;
+    return switch (token) {
+      gold || champagne => scheme.primary,
+      midnight => scheme.surface,
+      background => theme.scaffoldBackgroundColor,
+      surface => scheme.surface,
+      elevated => scheme.surfaceContainerHigh,
+      selected => scheme.primaryContainer,
+      text => scheme.onSurface,
+      muted => scheme.onSurfaceVariant,
+      border => scheme.outline,
+      success => const Color(0xFF1D6A3A),
+      error => scheme.error,
+      warning => const Color(0xFF784C00),
+      _ => token,
+    };
+  }
 }
 
 abstract final class AppSpacing {
@@ -147,6 +168,44 @@ ThemeData darkTheme() {
     navigationBarTheme: const NavigationBarThemeData(
       backgroundColor: AppColors.midnight,
       indicatorColor: AppColors.selected,
+    ),
+  );
+}
+
+ThemeData lightTheme() {
+  final colors = ColorScheme.fromSeed(
+    seedColor: AppColors.gold,
+    brightness: Brightness.light,
+    primary: const Color(0xFF745900),
+    onPrimary: Colors.white,
+    surface: const Color(0xFFFFFBF3),
+    onSurface: const Color(0xFF242019),
+    onSurfaceVariant: const Color(0xFF575044),
+    error: const Color(0xFFAB2525),
+  );
+  final base = ThemeData(colorScheme: colors, useMaterial3: true);
+  return base.copyWith(
+    scaffoldBackgroundColor: const Color(0xFFF8F3E9),
+    textTheme: base.textTheme
+        .copyWith(
+          headlineLarge: AppTypography.heading,
+          titleLarge: AppTypography.section,
+          bodyLarge: AppTypography.body,
+          bodyMedium: AppTypography.body,
+          labelLarge: AppTypography.action,
+        )
+        .apply(bodyColor: colors.onSurface, displayColor: colors.onSurface),
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: colors.surface,
+      indicatorColor: colors.primaryContainer,
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: colors.surface,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(AppRadius.control),
+      ),
+      errorMaxLines: 3,
     ),
   );
 }

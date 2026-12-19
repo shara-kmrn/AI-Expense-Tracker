@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/widgets/app_widgets.dart';
+import '../features/analytics/analytics_page.dart';
 import '../features/auth/presentation/auth_controller.dart';
 import '../features/auth/presentation/auth_forms.dart';
 import '../features/budgets/data/budget_repository.dart';
@@ -21,6 +22,9 @@ import '../features/dashboard/presentation/activity_page.dart';
 import '../features/dashboard/presentation/dashboard_page.dart';
 import '../features/dashboard/presentation/dashboard_widgets.dart';
 import '../features/profile/presentation/account_pages.dart';
+import '../features/notifications/notifications_page.dart';
+import '../features/reports/reports_page.dart';
+import '../features/settings/settings_controller.dart';
 import '../features/incomes/data/income_repository.dart';
 import '../features/incomes/data/income_choices.dart';
 import '../features/incomes/presentation/income_form.dart';
@@ -48,6 +52,7 @@ class ExpenseTrackerApp extends StatefulWidget {
 
 class _ExpenseTrackerAppState extends State<ExpenseTrackerApp> {
   late final GoRouter _router;
+  late final SettingsController _settings;
   late final IncomeRepository _incomes;
   late final IncomeRepository _expenses;
   late final TransferRepository _transfers;
@@ -73,6 +78,7 @@ class _ExpenseTrackerAppState extends State<ExpenseTrackerApp> {
   void initState() {
     super.initState();
     final auth = widget.auth;
+    _settings = SettingsController(auth);
     final categories = CategoryRepository(auth.repository.client);
     final budgets = BudgetRepository(auth.repository.client);
     final savings = _savings = SavingsRepository(auth.repository.client);
@@ -179,6 +185,21 @@ class _ExpenseTrackerAppState extends State<ExpenseTrackerApp> {
               DashboardPage(auth, dashboard, key: ValueKey(auth.user?.id)),
           routes: [
             GoRoute(
+              path: 'analytics',
+              builder: (_, _) =>
+                  AnalyticsPage(auth, key: ValueKey(auth.user?.id)),
+            ),
+            GoRoute(
+              path: 'notifications',
+              builder: (_, _) =>
+                  NotificationsPage(auth, key: ValueKey(auth.user?.id)),
+            ),
+            GoRoute(
+              path: 'reports',
+              builder: (_, _) =>
+                  ReportsPage(auth, key: ValueKey(auth.user?.id)),
+            ),
+            GoRoute(
               path: 'activity',
               builder: (_, _) => UnifiedActivityPage(
                 auth,
@@ -195,6 +216,17 @@ class _ExpenseTrackerAppState extends State<ExpenseTrackerApp> {
                 categories,
                 key: ValueKey(auth.user?.id),
               ),
+              routes: [
+                GoRoute(
+                  path: ':id',
+                  builder: (_, state) => BudgetDetailPage(
+                    auth,
+                    budgets,
+                    state.pathParameters['id']!,
+                    key: ValueKey((auth.user?.id, state.pathParameters['id'])),
+                  ),
+                ),
+              ],
             ),
             GoRoute(
               path: 'profile',
@@ -279,7 +311,11 @@ class _ExpenseTrackerAppState extends State<ExpenseTrackerApp> {
               path: 'settings',
               builder: (_, _) => FinanceTabs(
                 3,
-                SettingsPage(auth, canDelete: widget.canDelete),
+                SettingsPage(
+                  auth,
+                  canDelete: widget.canDelete,
+                  settings: _settings,
+                ),
               ),
               routes: [
                 form('password', FormAction.change),
@@ -409,18 +445,22 @@ class _ExpenseTrackerAppState extends State<ExpenseTrackerApp> {
   @override
   void dispose() {
     widget.auth.removeListener(_clearIncomeOnAccountChange);
+    _settings.dispose();
     _router.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => MaterialApp.router(
-    title: 'AI Expense Tracker',
-    theme: darkTheme(),
-    darkTheme: darkTheme(),
-    themeMode: ThemeMode.dark,
-    debugShowCheckedModeBanner: false,
-    routerConfig: _router,
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: _settings,
+    builder: (_, _) => MaterialApp.router(
+      title: 'AI Expense Tracker',
+      theme: lightTheme(),
+      darkTheme: darkTheme(),
+      themeMode: _settings.preferences?.theme ?? ThemeMode.dark,
+      debugShowCheckedModeBanner: false,
+      routerConfig: _router,
+    ),
   );
 }
 

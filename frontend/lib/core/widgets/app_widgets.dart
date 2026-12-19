@@ -18,13 +18,18 @@ class AppLogo extends StatelessWidget {
             width: 48,
             height: 48,
             decoration: BoxDecoration(
-              color: AppColors.selected,
+              color: AppColors.forTheme(context, AppColors.selected),
               borderRadius: BorderRadius.circular(AppRadius.control),
-              border: Border.all(color: AppColors.gold.withValues(alpha: .5)),
+              border: Border.all(
+                color: AppColors.forTheme(
+                  context,
+                  AppColors.gold,
+                ).withValues(alpha: .5),
+              ),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.account_balance_wallet_outlined,
-              color: AppColors.champagne,
+              color: AppColors.forTheme(context, AppColors.champagne),
             ),
           ),
           Text(
@@ -51,7 +56,10 @@ class AppSectionHeader extends StatelessWidget {
         child: Text(title, style: Theme.of(context).textTheme.headlineLarge),
       ),
       const SizedBox(height: AppSpacing.xs),
-      Text(description, style: const TextStyle(color: AppColors.muted)),
+      Text(
+        description,
+        style: TextStyle(color: AppColors.forTheme(context, AppColors.muted)),
+      ),
     ],
   );
 }
@@ -85,8 +93,8 @@ class AppPrimaryButton extends StatelessWidget {
     child: ElevatedButton(
       style: destructive
           ? ElevatedButton.styleFrom(
-              backgroundColor: AppColors.error,
-              foregroundColor: AppColors.midnight,
+              backgroundColor: AppColors.forTheme(context, AppColors.error),
+              foregroundColor: AppColors.forTheme(context, AppColors.midnight),
             )
           : null,
       onPressed: busy ? null : onPressed,
@@ -128,7 +136,7 @@ class AppErrorMessage extends StatelessWidget {
     child: Container(
       padding: const EdgeInsets.all(AppSpacing.sm),
       decoration: BoxDecoration(
-        color: AppColors.elevated,
+        color: AppColors.forTheme(context, AppColors.elevated),
         borderRadius: BorderRadius.circular(AppRadius.control),
       ),
       child: Row(
@@ -136,7 +144,10 @@ class AppErrorMessage extends StatelessWidget {
         children: [
           Icon(
             information ? Icons.info_outline : Icons.error_outline,
-            color: information ? AppColors.champagne : AppColors.error,
+            color: AppColors.forTheme(
+              context,
+              information ? AppColors.champagne : AppColors.error,
+            ),
           ),
           const SizedBox(width: AppSpacing.sm),
           Expanded(child: Text(message)),
@@ -159,7 +170,9 @@ class AuthScreenLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: midnight ? AppColors.midnight : null,
+    backgroundColor: midnight
+        ? AppColors.forTheme(context, AppColors.midnight)
+        : null,
     appBar: title == null ? null : AppBar(title: Text(title!)),
     body: SafeArea(
       child: LayoutBuilder(
@@ -284,7 +297,12 @@ Future<bool> confirmAction(
           ),
           TextButton(
             style: destructive
-                ? TextButton.styleFrom(foregroundColor: AppColors.error)
+                ? TextButton.styleFrom(
+                    foregroundColor: AppColors.forTheme(
+                      dialog,
+                      AppColors.error,
+                    ),
+                  )
                 : null,
             onPressed: () => Navigator.pop(dialog, true),
             child: Text(action),
