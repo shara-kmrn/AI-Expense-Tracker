@@ -242,6 +242,12 @@ class _DashboardPageState extends State<DashboardPage> with RefreshOnReturn {
                 children: [
                   _link(
                     context,
+                    'AI Assistant',
+                    '/home/assistant',
+                    Icons.auto_awesome_outlined,
+                  ),
+                  _link(
+                    context,
                     'Analytics',
                     '/home/analytics',
                     Icons.insights_outlined,

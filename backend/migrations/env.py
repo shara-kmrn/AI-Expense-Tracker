@@ -4,6 +4,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.config import Settings
+from app import assistant_models  # noqa: F401 - register assistant tables
 from app.auth import models  # noqa: F401 - register ORM metadata
 from app.bills import models as bill_models  # noqa: F401 - register ORM metadata
 from app.budgets import models as budget_models  # noqa: F401 - register ORM metadata
