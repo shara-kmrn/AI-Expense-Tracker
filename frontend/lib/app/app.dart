@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../core/widgets/app_widgets.dart';
 import '../features/analytics/analytics_page.dart';
+import '../features/assistant/assistant_page.dart';
 import '../features/auth/presentation/auth_controller.dart';
 import '../features/auth/presentation/auth_forms.dart';
 import '../features/budgets/data/budget_repository.dart';
@@ -184,6 +185,11 @@ class _ExpenseTrackerAppState extends State<ExpenseTrackerApp> {
           builder: (_, _) =>
               DashboardPage(auth, dashboard, key: ValueKey(auth.user?.id)),
           routes: [
+            GoRoute(
+              path: 'assistant',
+              builder: (_, _) =>
+                  AssistantPage(auth, key: ValueKey(auth.user?.id)),
+            ),
             GoRoute(
               path: 'analytics',
               builder: (_, _) =>

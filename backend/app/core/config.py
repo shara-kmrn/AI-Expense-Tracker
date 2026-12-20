@@ -26,6 +26,10 @@ def validate_origin(value: str) -> str:
 
 
 class Settings(BaseSettings):
+    openai_api_key: SecretStr | None = Field(None, validation_alias="OPENAI_API_KEY")
+    openai_model: str = Field("gpt-4.1-mini", validation_alias="OPENAI_MODEL", min_length=1, max_length=100)
+    openai_timeout: float = Field(10, gt=0, le=20, validation_alias="OPENAI_TIMEOUT_SECONDS")
+
     model_config = SettingsConfigDict(
         env_prefix="EXPENSE_TRACKER_",
         env_file=Path(__file__).resolve().parents[2] / ".env",

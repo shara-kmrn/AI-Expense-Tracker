@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from app.api.v1.analytics import router as analytics_router
+from app.api.v1.assistant import router as assistant_router
 
 from app.api.v1.auth import router as auth_router
 from app.api.v1.bills import router as bills_router
@@ -22,6 +23,7 @@ from app.notifications import router as notifications_router
 router = APIRouter(prefix="/api/v1")
 router.include_router(health_router)
 router.include_router(auth_router)
+router.include_router(assistant_router)
 router.include_router(users_router)
 router.include_router(categories_router)
 router.include_router(wallets_router)

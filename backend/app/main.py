@@ -33,6 +33,7 @@ def create_app(settings: Settings) -> FastAPI:
     application.state.session_factory = sessionmaker(bind=engine) if engine else None
     application.state.settings = settings
     application.state.auth_limiter = AuthLimiter()
+    application.state.assistant_limiter = AuthLimiter(limit=6)
     application.state.recovery_limiter = AuthLimiter(limit=3, window=900)
     application.state.recovery_slots = BoundedSemaphore(4)
     application.state.recovery_delivery = partial(smtp_delivery, settings)

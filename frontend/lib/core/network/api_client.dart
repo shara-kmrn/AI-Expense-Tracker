@@ -15,6 +15,11 @@ enum Endpoint {
   editProfile('PATCH', 'users/me', 200),
   changePassword('POST', 'auth/change-password', 204),
   deleteAccount('DELETE', 'users/me', 204),
+  chats('GET', 'assistant/conversations', 200),
+  createChat('POST', 'assistant/conversations', 201),
+  deleteChat('DELETE', 'assistant/conversations/{id}', 204),
+  messages('GET', 'assistant/conversations/{id}/messages', 200),
+  ask('POST', 'assistant/conversations/{id}/messages', 201),
   settings('GET', 'settings', 200),
   updateSettings('PATCH', 'settings', 200),
   analytics('GET', 'analytics/overview', 200),
@@ -148,6 +153,7 @@ class ApiClient {
     String? savingsId,
     String? recurringId,
     String? billId,
+    String? conversationId,
     String? notificationId,
     String? idempotencyKey,
     int? expectedVersion,
@@ -162,7 +168,9 @@ class ApiClient {
     final isSavings = endpoint.path.startsWith('savings-goals/');
     final isRecurring = endpoint.path.startsWith('recurring-transactions/');
     final isBill = endpoint.path.startsWith('bills/');
-    final id = endpoint == Endpoint.readNotification
+    final id = endpoint.path.startsWith('assistant/')
+        ? conversationId
+        : endpoint == Endpoint.readNotification
         ? notificationId
         : isBill
         ? billId
@@ -295,7 +303,7 @@ class ApiClient {
                 : _readReport(endpoint, stream, reportMime),
           )
           .timeout(
-            timeout,
+            endpoint == Endpoint.ask ? const Duration(seconds: 50) : timeout,
             onTimeout: () {
               abort.complete();
               throw TimeoutException('API timeout');
